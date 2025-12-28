@@ -3,5 +3,9 @@ name = "onebrc"
 version = "1.0.0"
 edition = "2024"
 
-# [profile.release]
-# debug = true
+[dev-dependencies]
+criterion = "0.8.1"
+
+[[bench]]
+name = "onebrc_benchmark"
+harness = false
