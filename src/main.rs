@@ -1,3 +1,4 @@
+pub mod city_stats;
 mod map_reduce;
 mod simple;
 

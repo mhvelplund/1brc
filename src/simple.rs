@@ -1,27 +1,12 @@
 #![allow(dead_code)]
 
+use crate::city_stats::CityStats;
 use std::{
     collections::HashMap,
     error::Error,
     fs::File,
     io::{BufRead, BufReader},
 };
-
-/// Structure to hold statistics for each city in the CSV file
-#[derive(Debug)]
-struct CityStats {
-    /// Sum of all values for the city
-    sum: f32,
-
-    /// Minimum value for the city
-    min: f32,
-
-    /// Maximum value for the city
-    max: f32,
-
-    /// Count of values for the city
-    count: u32,
-}
 
 /// Parses the input CSV file and computes statistics for each city.
 /// The input file is expected to have lines in the format:
