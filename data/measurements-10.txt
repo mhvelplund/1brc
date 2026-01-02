@@ -1,0 +1,10 @@
+Abéché;22.8
+Belgrade;23.2
+Abéché;15.4
+İzmir;23.6
+İzmir;6.4
+Abéché;20.1
+İzmir;12.7
+İzmir;13.3
+Belgrade;14.3
+Belgrade;-5.0

@@ -1,6 +1,9 @@
 #![allow(dead_code)]
 
-use crate::city_stats::CityStats;
+use log::*;
+use timed::timed;
+
+use crate::CityStats;
 use std::{
     collections::HashMap,
     error::Error,
@@ -20,7 +23,8 @@ use std::{
 ///
 /// # Returns
 /// * `Result<(), Box<dyn Error>>` - `Ok(())` if successful, or an error if something went wrong
-pub fn parse_file(file_path: &str) -> Result<(), Box<dyn Error>> {
+#[timed(duration(printer = "debug!"))]
+pub fn parse_file(file_path: &str, output: bool) -> Result<(), Box<dyn Error>> {
     let input_file = File::open(file_path)?;
     let reader = BufReader::new(input_file);
     let mut city_stats = HashMap::<String, CityStats>::new();
@@ -59,15 +63,17 @@ pub fn parse_file(file_path: &str) -> Result<(), Box<dyn Error>> {
     let mut sorted_cities: Vec<&String> = city_stats.keys().collect();
     sorted_cities.sort();
 
-    for city in sorted_cities {
-        let stats = &city_stats[city];
+    if output {
+        for city in sorted_cities {
+            let stats = &city_stats[city];
 
-        // for (city, stats) in city_stats.iter() {
-        let average = stats.sum / stats.count as f32;
-        println!(
-            "{};{};{};{};{}",
-            city, stats.min, average, stats.sum, stats.max
-        );
+            // for (city, stats) in city_stats.iter() {
+            let average = stats.sum / stats.count as f32;
+            println!(
+                "{};{};{};{};{}",
+                city, stats.min, average, stats.sum, stats.max
+            );
+        }
     }
 
     Ok(())

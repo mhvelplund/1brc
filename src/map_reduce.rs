@@ -1,7 +1,6 @@
 //#![allow(dead_code, unused)]
 
-use crate::city_stats::CityStats;
-use log::debug;
+use log::*;
 use std::cmp::min;
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -11,6 +10,8 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use timed::timed;
 
+use crate::CityStats;
+
 /// The maximum number of chunks to split the file into.
 const MAX_THREADS: usize = 64;
 
@@ -19,6 +20,12 @@ const NEWLINE_BYTE: u8 = b'\n';
 
 type ProcessedChunk = BTreeMap<String, CityStats>;
 type ProcessedChunkResult = Result<ProcessedChunk, String>;
+
+/// This determines the variant of algorithm used to reduce the processed chunks to a single result.
+pub enum Variant {
+    A,
+    B,
+}
 
 /// Load the entire contents of a file into a byte vector.
 ///
@@ -106,7 +113,7 @@ fn process_chunk(_index: usize, bytes: &[u8]) -> ProcessedChunkResult {
 /// # Returns
 /// * `ProcessedChunkResult` - A result containing the merged processed chunk or an error message
 #[timed(duration(printer = "debug!"))]
-fn process_results(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> ProcessedChunkResult {
+fn process_results_a(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> ProcessedChunkResult {
     let processed_chunks = chunks
         .into_iter()
         .map(|j| {
@@ -148,8 +155,42 @@ fn process_results(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> ProcessedCh
     Ok(merged_chunks)
 }
 
+/// An alternative implementation of processing results using iterative joining.
+///
+/// # Arguments
+/// * `chunks` - A vector of join handles for the processed chunk results
+///
+/// # Returns
+/// * `ProcessedChunkResult` - A result containing the merged processed chunk or an error message
+// #[timed(duration(printer = "debug!"))]
+fn process_results_b(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> ProcessedChunkResult {
+    // Slightly slower than the first version. This is probably because each chunk essentially take the same time to process,
+    // so waiting for all threads to finish at once is more efficient than checking them one by one.
+    let mut chunks = chunks;
+    loop {
+        let partial_result =
+            chunks
+                .into_iter()
+                .fold((ProcessedChunk::new(), Vec::new()), |mut acc, item| {
+                    if item.is_finished() {
+                        let mut processed_chunk = item.join().unwrap().unwrap();
+                        acc.0.append(&mut processed_chunk);
+                    } else {
+                        acc.1.push(item);
+                    }
+                    acc
+                });
+
+        if partial_result.1.is_empty() {
+            return Ok(partial_result.0);
+        }
+
+        chunks = partial_result.1;
+    }
+}
+
 #[timed(duration(printer = "debug!"))]
-pub fn parse_file(file_path: &str) -> Result<(), Box<dyn Error>> {
+pub fn parse_file(file_path: &str, variant: Variant, output: bool) -> Result<(), Box<dyn Error>> {
     let data = Arc::new(load_bytes(file_path)?);
 
     let data_length: usize = data.len();
@@ -184,46 +225,23 @@ pub fn parse_file(file_path: &str) -> Result<(), Box<dyn Error>> {
         }));
     }
 
-    let result = process_results(chunks)?;
+    let result = match variant {
+        Variant::A => process_results_a(chunks)?,
+        Variant::B => process_results_b(chunks)?,
+    };
 
-    // Output the final result
-    result.into_iter().for_each(|(name, stats)| {
-        println!(
-            "{};{};{};{}",
-            name,
-            stats.min,
-            stats.sum / stats.count as f32,
-            stats.max
-        );
-    });
+    if output {
+        // Output the final result
+        result.into_iter().for_each(|(name, stats)| {
+            println!(
+                "{};{};{};{}",
+                name,
+                stats.min,
+                stats.sum / stats.count as f32,
+                stats.max
+            );
+        });
+    }
 
     Ok(())
-}
-
-/// An alternative implementation of processing results using iterative joining.
-// Slightly slower than the first version. This is probably because each chunk essentially take the same time to process,
-// so waiting for all threads to finish at once is more efficient than checking them one by one.
-#[allow(dead_code)]
-fn process_results_alt(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> ProcessedChunkResult {
-    let mut chunks = chunks;
-    loop {
-        let partial_result =
-            chunks
-                .into_iter()
-                .fold((ProcessedChunk::new(), Vec::new()), |mut acc, item| {
-                    if item.is_finished() {
-                        let mut processed_chunk = item.join().unwrap().unwrap();
-                        acc.0.append(&mut processed_chunk);
-                    } else {
-                        acc.1.push(item);
-                    }
-                    acc
-                });
-
-        if partial_result.1.is_empty() {
-            return Ok(partial_result.0);
-        }
-
-        chunks = partial_result.1;
-    }
 }
