@@ -162,10 +162,10 @@ fn process_results_a(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> Processed
 ///
 /// # Returns
 /// * `ProcessedChunkResult` - A result containing the merged processed chunk or an error message
-// #[timed(duration(printer = "debug!"))]
+#[timed(duration(printer = "debug!"))]
+#[allow(unreachable_code)]
 fn process_results_b(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> ProcessedChunkResult {
-    // Slightly slower than the first version. This is probably because each chunk essentially take the same time to process,
-    // so waiting for all threads to finish at once is more efficient than checking them one by one.
+    // Slightly faster than the first version for large datasets.
     let mut chunks = chunks;
     loop {
         let partial_result =
@@ -187,6 +187,7 @@ fn process_results_b(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> Processed
 
         chunks = partial_result.1;
     }
+    unreachable!()
 }
 
 #[timed(duration(printer = "debug!"))]
