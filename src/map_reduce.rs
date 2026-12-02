@@ -1,6 +1,5 @@
 //#![allow(dead_code, unused)]
 
-use log::*;
 use std::cmp::min;
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -8,7 +7,6 @@ use std::fs::File;
 use std::io::Read;
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-use timed::timed;
 
 use crate::CityStats;
 
@@ -34,8 +32,8 @@ pub enum Variant {
 ///
 /// # Returns
 /// * `Result<Vec<u8>, std::io::Error>` - A vector of bytes containing the file's contents, or an error if something went wrong
-#[timed(duration(printer = "debug!"))]
 fn load_bytes(file_path: &str) -> Result<Vec<u8>, std::io::Error> {
+    let _timed = crate::Timed::new("load_bytes");
     let mut file = File::open(file_path)?;
     let file_size = file.metadata()?.len() as usize;
     let mut bytes = vec![0u8; file_size];
@@ -51,8 +49,8 @@ fn load_bytes(file_path: &str) -> Result<Vec<u8>, std::io::Error> {
 ///
 /// # Returns
 /// * `Option<usize>` - The index of the next newline character if found, otherwise `None`
-#[timed(duration(printer = "debug!"))]
 fn find_nl_index(data: &[u8], start: usize) -> Option<usize> {
+    let _timed = crate::Timed::new("find_nl_index");
     data[start..]
         .iter()
         .position(|&c| c == NEWLINE_BYTE)
@@ -67,8 +65,8 @@ fn find_nl_index(data: &[u8], start: usize) -> Option<usize> {
 ///
 /// # Returns
 /// * `ProcessedChunkResult` - A result containing the processed chunk statistics or an error message
-#[timed(duration(printer = "debug!"))]
 fn process_chunk(_index: usize, bytes: &[u8]) -> ProcessedChunkResult {
+    let _timed = crate::Timed::new("process_chunk");
     let chunk = str::from_utf8(bytes).map_err(|e| format!("UTF-8 error: {}", e))?;
     let mut city_stats_map = ProcessedChunk::new();
 
@@ -112,8 +110,8 @@ fn process_chunk(_index: usize, bytes: &[u8]) -> ProcessedChunkResult {
 ///
 /// # Returns
 /// * `ProcessedChunkResult` - A result containing the merged processed chunk or an error message
-#[timed(duration(printer = "debug!"))]
 fn process_results_a(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> ProcessedChunkResult {
+    let _timed = crate::Timed::new("process_results_a");
     let processed_chunks = chunks
         .into_iter()
         .map(|j| {
@@ -162,9 +160,9 @@ fn process_results_a(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> Processed
 ///
 /// # Returns
 /// * `ProcessedChunkResult` - A result containing the merged processed chunk or an error message
-#[timed(duration(printer = "debug!"))]
 #[allow(unreachable_code)]
 fn process_results_b(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> ProcessedChunkResult {
+    let _timed = crate::Timed::new("process_results_b");
     // Slightly faster than the first version for large datasets.
     let mut chunks = chunks;
     loop {
@@ -190,8 +188,8 @@ fn process_results_b(chunks: Vec<JoinHandle<ProcessedChunkResult>>) -> Processed
     unreachable!()
 }
 
-#[timed(duration(printer = "debug!"))]
 pub fn parse_file(file_path: &str, variant: Variant, output: bool) -> Result<(), Box<dyn Error>> {
+    let _timed = crate::Timed::new("parse_file");
     let data = Arc::new(load_bytes(file_path)?);
 
     let data_length: usize = data.len();

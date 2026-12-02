@@ -1,8 +1,5 @@
 #![allow(dead_code)]
 
-use log::*;
-use timed::timed;
-
 use crate::CityStats;
 use std::{
     collections::HashMap,
@@ -23,8 +20,8 @@ use std::{
 ///
 /// # Returns
 /// * `Result<(), Box<dyn Error>>` - `Ok(())` if successful, or an error if something went wrong
-#[timed(duration(printer = "debug!"))]
 pub fn parse_file(file_path: &str, output: bool) -> Result<(), Box<dyn Error>> {
+    let _timed = crate::Timed::new("parse_file");
     let input_file = File::open(file_path)?;
     let reader = BufReader::new(input_file);
     let mut city_stats = HashMap::<String, CityStats>::new();
